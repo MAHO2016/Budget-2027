@@ -178,6 +178,7 @@ svg text{fill:var(--muted);font-family:var(--f-body);font-size:11px}
 .daynav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .daynav input{font:inherit;font-size:.85rem;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .tabs .sm{display:none}
+#installCard[hidden]{display:none!important}
 #backupCard{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--gold-soft);border-radius:10px;padding:12px 14px}
 #backupCard p{margin:0;font-size:.9rem;max-width:60ch}
 @media (max-width:640px){
@@ -211,6 +212,7 @@ svg text{fill:var(--muted);font-family:var(--f-body);font-size:11px}
     </div>
   </header>
   <div class="banner" id="banner" hidden></div>
+  <div id="installCard" hidden style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--accent-soft);border-radius:10px;padding:12px 14px"><p id="installTxt" style="margin:0;font-size:.9rem;max-width:60ch"></p><button class="btn primary" type="button" id="installBtn" hidden>Installer l'application</button></div>
   <div id="backupCard" hidden><p id="backupTxt"></p><button class="btn primary" type="button" id="backupNow">Sauvegarder maintenant</button></div>
 
   <div class="topbar">
@@ -1009,5 +1011,23 @@ $("bkSave").onclick=doBackup; $("backupNow").onclick=doBackup;
 setInterval(checkBackup, 4000); checkBackup();
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
 if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
+
+// ================= Installation sur l'écran d'accueil =================
+(function(){
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if(standalone || location.protocol!=="https:") return;
+  const card=$("installCard"), txt=$("installTxt"), btn=$("installBtn");
+  const ua=navigator.userAgent;
+  const inApp=/; wv\)|FBAN|FBAV|Instagram|WhatsApp|Line\//.test(ua);
+  const ios=/iPhone|iPad/.test(ua);
+  card.hidden=false;
+  txt.textContent = inApp ? "Vous êtes dans un navigateur intégré à une autre application. Touchez ⋮ puis « Ouvrir dans Chrome », puis installez l'application depuis Chrome."
+    : ios ? "Pour installer : touchez le bouton Partager de Safari, puis « Sur l'écran d'accueil »."
+    : "Pour installer : touchez ⋮ en haut à droite de Chrome, puis « Ajouter à l'écran d'accueil » ou « Installer l'application ». Si vous ne voyez pas ce choix, touchez d'abord « Ouvrir dans Chrome ».";
+  let deferred=null;
+  window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); deferred=e; btn.hidden=false; txt.textContent="Installez l'outil sur votre écran d'accueil : il marchera ensuite sans internet."; });
+  btn.onclick=async()=>{ if(!deferred) return; deferred.prompt(); try{ await deferred.userChoice; }catch(e){} deferred=null; btn.hidden=true; };
+  window.addEventListener("appinstalled", ()=>{ card.hidden=true; setStatus("ok","Application installée"); });
+})();
 </script>
 </body></html>
